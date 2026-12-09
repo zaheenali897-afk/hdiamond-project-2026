@@ -405,3 +405,5 @@ static/images/       ← your image files go here
 deploy/              nginx, gunicorn and backup examples
 media/               uploaded images (created automatically)
 ```
+#   h d i a m o n d - p r o j e c t - 2 0 2 6  
+ 
