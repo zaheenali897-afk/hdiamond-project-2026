@@ -1,0 +1,46 @@
+# Render Blueprint: New > Blueprint > pick this repository. Creates the web service + a PostgreSQL database.
+# Secrets marked "sync: false" are asked for once in the Render dashboard (they are never stored here).
+services:
+  - type: web
+    name: hdiamond
+    runtime: python
+    plan: starter                      # "free" also works for testing (it sleeps when idle)
+    region: frankfurt
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt && python manage.py collectstatic --noinput
+    # Migrations run before Gunicorn starts. migrate_safely takes a database lock, so several instances
+    # never migrate at once; if it fails, the new version does not go live and the old one keeps running.
+    startCommand: python manage.py migrate_safely && gunicorn config.wsgi:application -c gunicorn.conf.py
+    healthCheckPath: /healthz/
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hdiamond-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false                    # e.g. hdiamondjewellery.co.uk,www.hdiamondjewellery.co.uk
+      - key: MEDIA_STORAGE
+        value: s3
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_S3_ENDPOINT_URL
+        sync: false                    # Cloudflare R2: https://<account-id>.r2.cloudflarestorage.com
+      - key: AWS_S3_REGION_NAME
+        value: auto                    # "auto" for R2; e.g. eu-west-2 for AWS S3
+      - key: DEFAULT_FROM_EMAIL
+        value: H Diamond Jewellery <info@hdiamondjewellery.co.uk>
+
+databases:
+  - name: hdiamond-db
+    databaseName: hdiamond
+    plan: basic-256mb                  # paid plans keep daily backups; free databases expire after 30 days
+    region: frankfurt
+    postgresMajorVersion: "16"
